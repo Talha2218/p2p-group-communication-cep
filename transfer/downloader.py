@@ -42,7 +42,7 @@ class Download:
         self.rounds = 0
         self.state = "running"
         self.error = ""
-        self.started = time.monotonic()
+        self.started = time.perf_counter()
         self.started_wall = time.time()
         self.finished_at: float | None = None
         self.bytes_received = 0
@@ -71,7 +71,7 @@ class Download:
             return sorted({self.node.membership.nick_of(f.source_id) for f in self.active.values()})
 
     def elapsed(self) -> float:
-        return (self.finished_at or time.monotonic()) - self.started
+        return (self.finished_at or time.perf_counter()) - self.started
 
     # ---- main loop -----------------------------------------------------------------
     def run(self) -> None:
@@ -139,7 +139,7 @@ class Download:
         if not stuck or self.active:
             self._no_source_since = None if not stuck else self._no_source_since
             return
-        now = time.monotonic()
+        now = time.perf_counter()
         if self._no_source_since is None:
             self._no_source_since = now
             return
@@ -212,7 +212,7 @@ class Download:
             self.cv.notify_all()
         if ok:
             self.node.emit("chunk_verified", id=self.id, chunk=fetch.index, peer=source_nick,
-                           ms=round(1000 * (time.monotonic() - fetch.started), 1))
+                           ms=round(1000 * (time.perf_counter() - fetch.started), 1))
         else:
             self.node.stats.inc("replica_switches")
             alternates = [self.node.membership.nick_of(p) for p in self.node.alive_holders(self.meta.fid, fetch.index)
@@ -222,7 +222,7 @@ class Download:
                            alternates=alternates)
 
     def _maybe_progress(self) -> None:
-        now = time.monotonic()
+        now = time.perf_counter()
         if now - self._last_progress < 1.0:
             return
         self._last_progress = now
@@ -235,7 +235,7 @@ class Download:
 
     # ---- completion ---------------------------------------------------------------------
     def _assemble(self) -> None:
-        self.finished_at = time.monotonic()
+        self.finished_at = time.perf_counter()
         downloads = os.path.join(self.node.root, "downloads")
         final_path = os.path.join(downloads, safe_filename(self.meta.name))
         tmp_path = final_path + ".tmp"

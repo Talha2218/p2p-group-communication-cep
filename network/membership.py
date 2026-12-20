@@ -54,7 +54,7 @@ class Membership:
         self.log = node.log
         self.peers: dict[str, PeerInfo] = {}
         self.lock = threading.RLock()
-        self.last_change = time.monotonic()
+        self.last_change = time.perf_counter()
         self._last_heartbeat = 0.0
         self._last_gossip = 0.0
         self._joined = threading.Event()
@@ -98,7 +98,7 @@ class Membership:
         self.node.transport.send(pkt, addr)
 
     def send_join(self, addr) -> None:
-        self._pending_joins[addr] = time.monotonic()
+        self._pending_joins[addr] = time.perf_counter()
         self._send_raw(MsgType.JOIN, addr, self._self_info())
 
     # ---- startup: discovery and bootstrap -----------------------------------
@@ -151,13 +151,13 @@ class Membership:
             peer = self.peers.get(pkt.sender_hex)
             if peer is None:
                 return
-            peer.last_seen = time.monotonic()
+            peer.last_seen = time.perf_counter()
             if peer.status in (SUSPECT, DEAD):
                 old = peer.status
                 peer.status = ALIVE
                 revived = (peer, old)
                 if old == DEAD:
-                    self.last_change = time.monotonic()
+                    self.last_change = time.perf_counter()
         if revived:
             peer, old = revived
             self.node.emit("peer_alive", peer=peer.nick, pid=peer.peer_id, was=old)
@@ -173,7 +173,7 @@ class Membership:
         event = None
         with self.lock:
             peer = self.peers.get(peer_id)
-            now = time.monotonic()
+            now = time.perf_counter()
             if peer is None:
                 if not direct:
                     return None
@@ -255,7 +255,7 @@ class Membership:
             # Unknown peer, or a newer session: contact it directly. It is only
             # added once it answers us itself (fresh evidence).
             last = self._pending_joins.get((ip, port), 0.0)
-            if time.monotonic() - last > 2.0:
+            if time.perf_counter() - last > 2.0:
                 self.send_join((ip, port))
 
     def _peer_entries(self, exclude: str | None = None) -> list:
@@ -269,7 +269,7 @@ class Membership:
 
     # ---- periodic work -----------------------------------------------------------
     def tick(self) -> None:
-        now = time.monotonic()
+        now = time.perf_counter()
         changes = []
         with self.lock:
             for peer in self.peers.values():
@@ -305,7 +305,7 @@ class Membership:
             if peer is None or peer.status == status or peer.status in (DEAD, LEFT) and status == DEAD:
                 return
             peer.status = status
-            self.last_change = time.monotonic()
+            self.last_change = time.perf_counter()
         self.node.on_peer_down(peer, status, reason)
 
     def leave(self) -> None:

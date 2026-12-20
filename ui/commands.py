@@ -39,6 +39,8 @@ HELP = [
     ("/loss <pct> [cats]", "simulated loss, cats = data,ack,chat,control"),
     ("/impair k=v ...", "loss= dup= delay= reorder= corrupt= cats="),
     ("/ratelimit <KiB/s>", "upload rate limit (0 = unlimited)"),
+    ("/window <packets>", "Selective Repeat window for new transfers"),
+    ("/resetstats", "zero all counters (used by experiments)"),
     ("/corrupt <file> <chunk>", "TEST AID: damage a locally stored chunk"),
     ("/clear", "clear the screen"),
     ("/leave", "leave gracefully (LEAVE to all) and exit"),
@@ -99,7 +101,7 @@ class CommandProcessor:
         return {}
 
     def cmd_peers(self, _rest: str) -> dict:
-        now = time.monotonic()
+        now = time.perf_counter()
         rows = [{"nick": self.node.cfg.name + " (me)", "pid": self.node.peer_id, "ip": self.node.advertise_ip,
                  "port": self.node.port, "session": self.node.session, "status": "SELF", "last_seen": 0.0,
                  "chunks": len(self.node.store.snapshot()[1])}]
@@ -109,13 +111,13 @@ class CommandProcessor:
             rows.append({"nick": p.nick, "pid": p.peer_id, "ip": p.ip, "port": p.port, "session": p.session,
                          "status": p.status, "last_seen": round(now - p.last_seen, 1),
                          "chunks": len(self.node.inventory.chunks_of(p.peer_id)),
-                         "rtt_ms": round(p.rto.srtt * 1000, 2) if p.rto.srtt is not None else None})
+                         "rtt_ms": round(p.rto.srtt * 1000, 3) if p.rto.srtt is not None else None})
         return {"peers": rows, "alive": len(self.node.membership.alive_peers()) + 1}
 
     def cmd_status(self, _rest: str) -> dict:
         n = self.node
         return {"name": n.cfg.name, "pid": n.peer_id, "session": n.session, "addr": f"{n.advertise_ip}:{n.port}",
-                "uptime_s": round(time.monotonic() - n.started_at, 1),
+                "uptime_s": round(time.perf_counter() - n.started_at, 1),
                 "alive_peers": len(n.membership.alive_peers()), "files": len(n.catalog.all()),
                 "chunks_stored": len(n.store.snapshot()[1]), "storage": human_size(n.store.total_bytes()),
                 "uploads": n.uploader.active_count(), "downloads": n.downloads.active_count(),
@@ -317,6 +319,16 @@ class CommandProcessor:
             raise CommandError("Usage: /ratelimit <KiB/s>   (0 = unlimited)") from exc
         self.node.uploader.bucket.set_rate_kib(value)
         return {"rate_limit_kib": value}
+
+    def cmd_window(self, rest: str) -> dict:
+        if not rest.strip().isdigit() or not 1 <= int(rest) <= 512:
+            raise CommandError("Usage: /window <1-512>")
+        self.node.cfg.window_size = int(rest)
+        return {"window": int(rest)}
+
+    def cmd_resetstats(self, _rest: str) -> dict:
+        self.node.stats.reset()
+        return {"reset": True}
 
     def cmd_corrupt(self, rest: str) -> dict:
         args = split_args(rest)

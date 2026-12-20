@@ -25,7 +25,7 @@ class TokenBucket:
     def __init__(self) -> None:
         self.rate = 0.0
         self.tokens = 0.0
-        self.last = time.monotonic()
+        self.last = time.perf_counter()
 
     def set_rate_kib(self, kib_per_s: float) -> None:
         self.rate = max(0.0, kib_per_s) * 1024
@@ -36,7 +36,7 @@ class TokenBucket:
             rate = self.rate                  # read once: /ratelimit may change it concurrently
             if rate <= 0:
                 return
-            now = time.monotonic()
+            now = time.perf_counter()
             self.tokens = min(rate * 0.25 + nbytes, self.tokens + (now - self.last) * rate)
             self.last = now
             if self.tokens >= nbytes:
@@ -53,8 +53,8 @@ class UploadStream:
     index: int
     total_packets: int
     sender: SRSender
-    started: float = field(default_factory=time.monotonic)
-    last_progress: float = field(default_factory=time.monotonic)
+    started: float = field(default_factory=time.perf_counter)
+    last_progress: float = field(default_factory=time.perf_counter)
 
 
 class Uploader:
@@ -135,11 +135,11 @@ class Uploader:
             self.stats.inc("malformed")
             return
         self.stats.inc("acks_received")
-        newly, samples = stream.sender.on_ack(pkt.ack, sacks, rwnd, time.monotonic())
+        newly, samples = stream.sender.on_ack(pkt.ack, sacks, rwnd, time.perf_counter())
         for rtt in samples:
             self.stats.add_rtt(rtt)
         if newly:
-            stream.last_progress = time.monotonic()
+            stream.last_progress = time.perf_counter()
         self.wake.set()
 
     def on_complete(self, peer_id: str, data: dict) -> None:
@@ -172,7 +172,7 @@ class Uploader:
             self.wake.clear()
             return
         sent_any = False
-        now = time.monotonic()
+        now = time.perf_counter()
         for stream in streams:                      # round-robin: 1 packet per stream per turn
             for seq, slot, is_retx in stream.sender.poll(now, limit=1):
                 self.bucket.wait_for(len(slot.payload) + 40, lambda: self.node.running)

@@ -131,7 +131,7 @@ class InventoryTable:
     def replace(self, pid: str, ver: int, have: set, seed: set) -> None:
         with self.lock:
             entry = self._entry(pid)
-            entry.update(ver=ver, have=have, seed=seed, updated=time.monotonic())
+            entry.update(ver=ver, have=have, seed=seed, updated=time.perf_counter())
 
     def apply_delta(self, pid: str, ver: int, add: list, rem: list) -> bool:
         """Apply an incremental CHUNK_AVAILABLE. Returns False if a version was
@@ -143,7 +143,7 @@ class InventoryTable:
             entry["have"].update(add)
             entry["have"].difference_update(rem)
             entry["ver"] = ver
-            entry["updated"] = time.monotonic()
+            entry["updated"] = time.perf_counter()
             return True
 
     def forget(self, pid: str) -> None:

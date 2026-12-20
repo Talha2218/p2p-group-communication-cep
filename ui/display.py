@@ -2,6 +2,7 @@
 Colours: green = success, red = failure, yellow = warning/retransmission,
 blue = network info, cyan = chat, magenta (purple) = file operations."""
 
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -28,57 +29,57 @@ def render_event(ev: dict):
     if kind == "peer_suspect":
         return f"[yellow][WARNING] Peer {ev['peer']} missed heartbeats (SUSPECT)[/yellow]"
     if kind == "peer_failed":
-        return f"[bold red][FAILURE] Peer {ev['peer']} {ev['reason']} -> marked DEAD[/bold red]"
+        return f"[bold red][FAILURE] Peer {ev['peer']} {_escape(ev['reason'])} -> marked DEAD[/bold red]"
     if kind == "peer_left":
         return f"[yellow][LEAVE] Peer {ev['peer']} left the group[/yellow]"
     if kind == "file_added":
-        return f"[magenta][FILE] New file {ev['file']} ({human_size(ev['size'])}, {ev['chunks']} chunks) from {ev['owner']}[/magenta]"
+        return f"[magenta][FILE] New file {_escape(ev['file'])} ({human_size(ev['size'])}, {ev['chunks']} chunks) from {ev['owner']}[/magenta]"
     if kind == "file_shared":
         holders = "; ".join(f"{k}:{v}" for k, v in sorted(ev["holders"].items()))
         warn = " [yellow](DEGRADED placement: too few peers)[/yellow]" if ev.get("degraded") else ""
-        return (f"[magenta][SHARE] {ev['file']} -> {ev['chunks']} chunks, placement {holders}[/magenta]{warn}")
+        return (f"[magenta][SHARE] {_escape(ev['file'])} -> {ev['chunks']} chunks, placement {holders}[/magenta]{warn}")
     if kind == "replicate_complete":
-        return f"[green][REPLICA] {ev['peer']} stored+verified chunks {ev['chunks']} of {ev['file']}[/green]"
+        return f"[green][REPLICA] {ev['peer']} stored+verified chunks {ev['chunks']} of {_escape(ev['file'])}[/green]"
     if kind == "replica_stored":
-        return f"[magenta][REPLICA] Stored chunk {ev['chunk']} of {ev['file']} from {ev['peer']} ({ev['kind']})[/magenta]"
+        return f"[magenta][REPLICA] Stored chunk {ev['chunk']} of {_escape(ev['file'])} from {ev['peer']} ({ev['kind']})[/magenta]"
     if kind == "replica_removed":
-        return f"[magenta][REBALANCE] Removed surplus chunk {ev['chunk']} of {ev['file']}[/magenta]"
+        return f"[magenta][REBALANCE] Removed surplus chunk {ev['chunk']} of {_escape(ev['file'])}[/magenta]"
     if kind == "download_started":
         extra = f", {ev['already']} reused locally" if ev.get("already") else ""
-        return f"[magenta][DOWNLOAD {ev['id']}] Downloading {ev['file']} ({ev['chunks']} chunks{extra})[/magenta]"
+        return f"[magenta][DOWNLOAD {ev['id']}] Downloading {_escape(ev['file'])} ({ev['chunks']} chunks{extra})[/magenta]"
     if kind == "chunk_receiving":
         return f"[blue]  Chunk {ev['chunk']} receiving from Peer {ev['peer']}{ev.get('text', '')}[/blue]"
     if kind == "chunk_verified":
         return f"[green]  Chunk {ev['chunk']} received from Peer {ev['peer']} [VERIFIED] ({ev['ms']} ms)[/green]"
     if kind == "transfer_failure":
         alt = _join(ev.get("alternates", []))
-        return (f"[bold red][FAILURE] Chunk {ev['chunk']} from Peer {ev['peer']}: {ev['reason']} "
+        return (f"[bold red][FAILURE] Chunk {ev['chunk']} from Peer {ev['peer']}: {_escape(ev['reason'])} "
                 f"(kept {ev['kept']}/{ev['total']} packets)[/bold red]\n"
                 f"[yellow][RECOVERY] Searching alternate replica for chunk {ev['chunk']}: {alt}[/yellow]")
     if kind == "recovery":
-        return f"[yellow][RECOVERY] {ev['text']}[/yellow]"
+        return f"[yellow][RECOVERY] {_escape(ev['text'])}[/yellow]"
     if kind == "download_progress":
-        return (f"[magenta]  Progress {ev['file']}: {ev['percent']}% ({ev['done']}/{ev['total']} chunks) | "
+        return (f"[magenta]  Progress {_escape(ev['file'])}: {ev['percent']}% ({ev['done']}/{ev['total']} chunks) | "
                 f"sources: {_join(ev['sources'])} | {ev['speed_kib']} KiB/s | {ev['elapsed']} s | "
                 f"retx seen: {ev['retx']}[/magenta]")
     if kind == "download_complete":
         sources = ", ".join(f"{k}:{v}" for k, v in sorted(ev["sources"].items()))
-        lines = [f"[bold green][SUCCESS] Download {ev['id']} completed: {ev['file']} "
+        lines = [f"[bold green][SUCCESS] Download {ev['id']} completed: {_escape(ev['file'])} "
                  f"({human_size(ev['size'])}) in {ev['seconds']} s, goodput {ev['goodput_mbps']} Mbps[/bold green]",
                  f"[green]  chunks per source: {sources or '-'}; reused locally: {ev['local_chunks']}; "
                  f"replica switches: {ev['replica_switches']}[/green]",
-                 f"[bold green][INTEGRITY] SHA-256 MATCH[/bold green] -> {ev['path']}"]
+                 f"[bold green][INTEGRITY] SHA-256 MATCH[/bold green] -> {_escape(ev['path'])}"]
         return "\n".join(lines)
     if kind == "download_failed":
-        return f"[bold red][ERROR] Download {ev['id']} of {ev['file']} failed: {ev['error']}[/bold red]"
+        return f"[bold red][ERROR] Download {ev['id']} of {_escape(ev['file'])} failed: {_escape(ev['error'])}[/bold red]"
     if kind == "download_cancelled":
-        return f"[yellow][CANCELLED] Download {ev['id']} of {ev['file']}[/yellow]"
+        return f"[yellow][CANCELLED] Download {ev['id']} of {_escape(ev['file'])}[/yellow]"
     if kind == "pong":
         return f"[blue][PING] {ev['peer']}: RTT {ev['rtt_ms']} ms[/blue]"
     if kind == "warning":
-        return f"[yellow][WARNING] {ev['text']}[/yellow]"
+        return f"[yellow][WARNING] {_escape(ev['text'])}[/yellow]"
     if kind == "info":
-        return f"[blue][INFO] {ev['text']}[/blue]"
+        return f"[blue][INFO] {_escape(ev['text'])}[/blue]"
     return f"[dim]{kind}: {ev}[/dim]"
 
 
@@ -104,7 +105,7 @@ def _table(title: str, columns: list[str]) -> Table:
 def _r_help(d):
     t = _table("Commands", ["Command", "Description"])
     for cmd, desc in d["commands"]:
-        t.add_row(cmd, desc)
+        t.add_row(_escape(cmd), _escape(desc))
     return t
 
 
@@ -114,7 +115,7 @@ def _r_peers(d):
     colours = {"ALIVE": "green", "SELF": "cyan", "SUSPECT": "yellow", "DEAD": "red", "LEFT": "dim"}
     for p in d["peers"]:
         c = colours.get(p["status"], "white")
-        rtt = f"{p['rtt_ms']} ms" if p.get("rtt_ms") is not None else "-"
+        rtt = f"{p['rtt_ms']:.3f} ms" if p.get("rtt_ms") is not None else "-"
         t.add_row(p["nick"], p["pid"], f"{p['ip']}:{p['port']}", str(p["session"]), f"[{c}]{p['status']}[/{c}]",
                   f"{p['last_seen']} s", str(p["chunks"]), rtt)
     return t
@@ -126,7 +127,7 @@ def _r_status(d):
 
 
 def _r_chat(d):
-    return f"[cyan][me -> group of {d['recipients']}] {_escape(d['text'])}[/cyan]"
+    return f"[cyan]\[me -> group of {d['recipients']}] {_escape(d['text'])}[/cyan]"
 
 
 def _r_msg(d):
@@ -221,7 +222,7 @@ def _r_stats(d):
     for key in sorted(d):
         t.add_row(key, str(d[key]))
     if rtt.get("count"):
-        t.add_row("rtt avg / min / max", f"{rtt['avg_ms']:.2f} / {rtt['min_ms']:.2f} / {rtt['max_ms']:.2f} ms")
+        t.add_row("rtt avg / min / max", f"{rtt['avg_ms']:.3f} / {rtt['min_ms']:.3f} / {rtt['max_ms']:.3f} ms")
     return t
 
 

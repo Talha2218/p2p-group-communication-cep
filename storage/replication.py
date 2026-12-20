@@ -42,7 +42,7 @@ class ReplicationManager:
 
     # ---- main loop ---------------------------------------------------------------------
     def tick(self, force: bool = False) -> None:
-        now = time.monotonic()
+        now = time.perf_counter()
         if not force and now - self._last_run < self.cfg.replication_interval:
             return
         if now - self.node.membership.last_change < self.cfg.stabilization_delay:
@@ -64,7 +64,7 @@ class ReplicationManager:
         with self.lock:
             if key in self.in_progress or len(self.in_progress) >= self.cfg.max_replication_pulls:
                 return
-            if time.monotonic() - self.failed_at.get(key, 0.0) < 3.0:
+            if time.perf_counter() - self.failed_at.get(key, 0.0) < 3.0:
                 return
         if self.node.store_seed_locally(meta, index):   # I own the original file: local copy
             return
@@ -86,7 +86,7 @@ class ReplicationManager:
         with self.lock:
             self.in_progress.discard(key)
             if not stored:
-                self.failed_at[key] = time.monotonic()
+                self.failed_at[key] = time.perf_counter()
         self._last_run = 0.0          # a pull slot is free: run the loop again soon
         nick = self.node.membership.nick_of(fetch.source_id)
         if stored:

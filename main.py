@@ -57,6 +57,8 @@ def parse_args(argv=None) -> Config:
 
 def main(argv=None) -> int:
     cfg = parse_args(argv)
+    if os.name == "nt":
+        os.system("")          # enables ANSI colour codes in old Windows consoles
     try:
         node = Node(cfg)
     except OSError as exc:

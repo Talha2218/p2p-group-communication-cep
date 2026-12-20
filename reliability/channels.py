@@ -55,7 +55,7 @@ class ChannelManager:
 
     def _pump(self, key, sender: SRSender) -> None:
         peer_id, stream = key
-        for seq, slot, is_retx in sender.poll(time.monotonic()):
+        for seq, slot, is_retx in sender.poll(time.perf_counter()):
             flags = slot.flags | (Flags.RETRANSMISSION if is_retx else 0)
             if is_retx:
                 self.stats.inc("retransmissions")
@@ -127,7 +127,7 @@ class ChannelManager:
             self.stats.inc("malformed")
             return
         self.stats.inc("acks_received")
-        _newly, samples = sender.on_ack(pkt.ack, sacks, rwnd, time.monotonic())
+        _newly, samples = sender.on_ack(pkt.ack, sacks, rwnd, time.perf_counter())
         for rtt in samples:
             self.stats.add_rtt(rtt)
         self._pump(key, sender)

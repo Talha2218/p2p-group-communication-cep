@@ -88,7 +88,7 @@ class UDPTransport:
                 self._raw_send(datagram, addr)
             else:
                 with self._delay_cv:
-                    heapq.heappush(self._delayed, (time.monotonic() + delay, next(self._counter), datagram, addr))
+                    heapq.heappush(self._delayed, (time.perf_counter() + delay, next(self._counter), datagram, addr))
                     self._delay_cv.notify()
 
     def _raw_send(self, datagram: bytes, addr) -> None:
@@ -107,7 +107,7 @@ class UDPTransport:
                 if not self._running:
                     return
                 due, _, datagram, addr = self._delayed[0]
-                wait = due - time.monotonic()
+                wait = due - time.perf_counter()
                 if wait > 0:
                     self._delay_cv.wait(timeout=wait)
                     continue

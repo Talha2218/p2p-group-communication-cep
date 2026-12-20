@@ -74,7 +74,7 @@ class Node:
         self._join_hint: dict[tuple, float] = {}
         self._share_tracking: dict = {}
         self._timer_thread = threading.Thread(target=self._timer_loop, name="timer", daemon=True)
-        self.started_at = time.monotonic()
+        self.started_at = time.perf_counter()
 
     # ---- identity ----------------------------------------------------------------------
     def _load_identity(self) -> None:
@@ -228,7 +228,7 @@ class Node:
             self.stats.inc("malformed")
 
     def _hint_join(self, addr) -> None:
-        now = time.monotonic()
+        now = time.perf_counter()
         if now - self._join_hint.get(addr, 0.0) > 2.0:
             self._join_hint[addr] = now
             self.membership.send_join(addr)
@@ -374,7 +374,7 @@ class Node:
                 "pc": len(self.membership.alive_peers())}
 
     def on_heartbeat(self, peer, data: dict) -> None:
-        now = time.monotonic()
+        now = time.perf_counter()
         if data.get("cd") != self.catalog.digest() and now - peer.last_file_list_req > 4.0:
             peer.last_file_list_req = now
             self.send_control(peer.peer_id, MsgType.FILE_LIST_REQUEST, {})
@@ -454,14 +454,14 @@ class Node:
     # ---- misc -----------------------------------------------------------------------------
     def ping(self, peer) -> None:
         nonce = random.getrandbits(31)
-        self._pings[nonce] = (time.monotonic(), peer.peer_id)
+        self._pings[nonce] = (time.perf_counter(), peer.peer_id)
         self.send_to_peer(peer.peer_id, MsgType.PING, 0, 0, 0, 0, {"t": nonce})
 
     def _on_pong(self, peer_id: str, data: dict) -> None:
         entry = self._pings.pop(data.get("t"), None)
         if entry is None:
             return
-        rtt = time.monotonic() - entry[0]
+        rtt = time.perf_counter() - entry[0]
         self.stats.add_rtt(rtt)
         self.emit("pong", peer=self.membership.nick_of(peer_id), rtt_ms=round(rtt * 1000, 3))
 

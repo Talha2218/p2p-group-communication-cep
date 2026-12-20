@@ -43,7 +43,7 @@ class ChunkFetch:
             start += 1
         self.start = min(start, self.total - 1)
         self.receiver = SRReceiver(window=window, start_seq=self.start)
-        self.started = time.monotonic()
+        self.started = time.perf_counter()
         self.last_activity = self.started
         self.finished = False
         self.retransmitted_seen = 0
@@ -88,7 +88,7 @@ class FetchManager:
             return
         delivered, status = fetch.receiver.on_data(pkt.seq, pkt.msg_type, pkt.flags, pkt.payload)
         with fetch.lock:
-            fetch.last_activity = time.monotonic()
+            fetch.last_activity = time.perf_counter()
             if pkt.flags & Flags.RETRANSMISSION:
                 fetch.retransmitted_seen += 1
             for seq, _type, _flags, payload in delivered:
@@ -156,7 +156,7 @@ class FetchManager:
             self.fail(fetch, "cancelled")
 
     def tick(self) -> None:
-        now = time.monotonic()
+        now = time.perf_counter()
         with self.lock:
             fetches = list(self.fetches.values())
         for fetch in fetches:

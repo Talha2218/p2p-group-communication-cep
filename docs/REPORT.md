@@ -11,10 +11,10 @@
 | | |
 |---|---|
 | Project title | Decentralized Peer-to-Peer Group Communication and Distributed File-Sharing System over UDP |
-| Student names | [Student Name 1], [Student Name 2], [Student Name 3] |
-| Registration numbers | [Reg. No. 1], [Reg. No. 2], [Reg. No. 3] |
+| Student 1 | Talha Saeed — Reg. No. 534607 |
+| Student 2 | Saad Younas — Reg. No. 534612 |
 | Instructor | [Instructor Name] |
-| Submission date | [Date] |
+| Submission date | 21 December 2026 |
 
 <!-- pagebreak -->
 

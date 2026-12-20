@@ -1,0 +1,11 @@
+experiment,env,scenario,trial,file,distinct_sources,rate_limit_kib,seconds,ok,replica_switches
+failure,localhost,no_failure,0,C_file2_2MB.bin,3,128,6.011,True,0
+failure,localhost,failure,0,B_file2_2MB.bin,2,128,7.8,True,4
+failure,localhost,no_failure,1,C_file2_2MB.bin,3,128,6.014,True,0
+failure,localhost,failure,1,C_file1_2MB.bin,2,128,9.81,True,3
+failure,localhost,no_failure,2,A_file1_2MB.bin,3,128,6.04,True,0
+failure,localhost,failure,2,C_file2_2MB.bin,2,128,7.688,True,4
+failure,localhost,no_failure,3,B_file1_2MB.bin,3,128,6.006,True,0
+failure,localhost,failure,3,B_file1_2MB.bin,2,128,7.767,True,4
+failure,localhost,no_failure,4,C_file2_2MB.bin,3,128,8.097,True,0
+failure,localhost,failure,4,C_file1_2MB.bin,2,128,9.842,True,4

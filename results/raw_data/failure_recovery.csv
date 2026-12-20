@@ -1,0 +1,6 @@
+experiment,env,trial,file,detection_s,recovery_s,failed_chunks,victim
+recovery,localhost,0,B_file2_2MB.bin,2.539,4.544,4,B
+recovery,localhost,1,C_file1_2MB.bin,2.589,4.602,3,B
+recovery,localhost,2,C_file2_2MB.bin,2.501,5.765,4,B
+recovery,localhost,3,B_file1_2MB.bin,2.519,4.673,4,B
+recovery,localhost,4,C_file1_2MB.bin,2.543,5.972,4,D

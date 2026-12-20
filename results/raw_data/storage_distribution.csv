@@ -1,0 +1,5 @@
+experiment,env,peer,chunks,bytes,files_represented
+storage,localhost,A,32,8388608,8
+storage,localhost,B,30,7864320,8
+storage,localhost,C,31,8126464,8
+storage,localhost,D,35,9175040,8

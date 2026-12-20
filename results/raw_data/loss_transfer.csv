@@ -1,0 +1,13 @@
+experiment,env,peers,file_mb,chunk_kib,window,loss_pct,trial,ok,seconds,goodput_mbps,data_packets_sent,data_retransmissions,retx_pct,sim_dropped,sources
+loss,localhost,4,2,256,32,0,0,True,0.282,59.415,2048,0,0.0,0,3
+loss,localhost,4,2,256,32,0,1,True,0.255,65.686,2048,0,0.0,0,3
+loss,localhost,4,2,256,32,0,2,True,0.258,64.902,2048,0,0.0,0,3
+loss,localhost,4,2,256,32,5,0,True,0.787,21.305,2168,120,5.535,219,3
+loss,localhost,4,2,256,32,5,1,True,0.959,17.502,2175,127,5.839,225,3
+loss,localhost,4,2,256,32,5,2,True,0.458,36.632,2157,109,5.053,200,3
+loss,localhost,4,2,256,32,10,0,True,2.149,7.807,2279,231,10.136,439,3
+loss,localhost,4,2,256,32,10,1,True,1.723,9.738,2279,231,10.136,424,3
+loss,localhost,4,2,256,32,10,2,True,3.636,4.614,2296,248,10.801,463,3
+loss,localhost,4,2,256,32,20,0,True,7.06,2.376,2583,535,20.712,913,3
+loss,localhost,4,2,256,32,20,1,True,9.127,1.838,2553,505,19.781,913,3
+loss,localhost,4,2,256,32,20,2,True,7.421,2.261,2561,513,20.031,909,3

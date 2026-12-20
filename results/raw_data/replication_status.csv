@@ -1,0 +1,4 @@
+experiment,phase,Healthy,Degraded,UNAVAILABLE
+replication_status,before failure,64,0,0
+replication_status,after failure detected,30,34,0
+replication_status,after re-replication,64,0,0

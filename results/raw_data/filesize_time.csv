@@ -1,0 +1,9 @@
+experiment,env,file_mb,trial,seconds,goodput_mbps,ok
+filesize,localhost,2,0,0.262,64.134,True
+filesize,localhost,2,1,0.265,63.318,True
+filesize,localhost,5,0,0.66,63.561,True
+filesize,localhost,5,1,0.654,64.18,True
+filesize,localhost,10,0,1.415,59.268,True
+filesize,localhost,10,1,1.23,68.226,True
+filesize,localhost,20,0,2.549,65.811,True
+filesize,localhost,20,1,2.637,63.633,True

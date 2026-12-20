@@ -10,3 +10,4 @@ results/raw_data/*_tmp*
 *.log
 dist/
 *.zip
+docs/diagrams/~$*

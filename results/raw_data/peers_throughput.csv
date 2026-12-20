@@ -1,0 +1,16 @@
+experiment,env,peers,trial,seconds,goodput_mbps,distinct_sources,ok
+peers,localhost,2,0,0.348,48.24,1,True
+peers,localhost,2,1,0.298,56.392,1,True
+peers,localhost,2,2,0.304,55.113,1,True
+peers,localhost,3,0,0.287,58.378,2,True
+peers,localhost,3,1,0.251,66.78,2,True
+peers,localhost,3,2,0.246,68.174,2,True
+peers,localhost,4,0,0.323,52.008,3,True
+peers,localhost,4,1,0.333,50.353,3,True
+peers,localhost,4,2,0.276,60.831,3,True
+peers,localhost,5,0,0.285,58.933,4,True
+peers,localhost,5,1,0.247,67.821,4,True
+peers,localhost,5,2,0.247,67.932,4,True
+peers,localhost,6,0,0.277,60.525,4,True
+peers,localhost,6,1,0.257,65.372,4,True
+peers,localhost,6,2,0.258,65.114,5,True

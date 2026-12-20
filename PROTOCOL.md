@@ -204,6 +204,7 @@ bytes. Receivers MUST check `len(hashes) == nc == ceil(size / cs)` and
 `cs == 262144` (v1.0 fixed chunk size) and drop invalid metas.
 
 **CHUNK_OFFER** `{"ver": inventory_version, "have": {fid: [chunk_index, ...]}, "seed": {fid: [chunk_index, ...]}}`
+(sent in answer to INVENTORY_REQUEST, and unsolicited to every peer right after `/share`).
 `have` = verified chunks in managed distributed storage. `seed` = chunks the
 sender can read from an original user-owned file it shared (used **only** for
 initial replication, never for user downloads).
@@ -254,7 +255,7 @@ control and chunk transfer streams.
   (configurable) and `rwnd` is the receiver's advertised free buffer.
 * Every unacked packet has its **own timer** (Selective Repeat). On timeout it
   alone is retransmitted (flag RETRANSMISSION) and its timeout doubles
-  (exponential back-off, capped at 4 s).
+  (exponential back-off, capped at 4 s on streams 1–3 and 1 s on transfer streams).
 * **Fast retransmit:** if 3 packets with higher sequence numbers are SACKed
   while packet *k* is still missing, *k* is retransmitted immediately once.
 * **RTO** — Jacobson/Karels (RFC 6298 style): `SRTT ← 7/8·SRTT + 1/8·R`,
@@ -463,7 +464,7 @@ the cap (degraded). Every peer with the same view computes the same result.
 Only runs when membership has been stable for 3 s (stabilisation delay).
 1. For each chunk where *I* am an intended holder and do not hold it → pull it
    (CHUNK_REQUEST `why=replicate`) from a confirmed `have` holder, else from
-   the owner's `seed`. Max 4 concurrent pulls.
+   the owner's `seed`. Max 6 concurrent pulls per peer.
 2. After storing and verifying: CHUNK_AVAILABLE `add` to everybody.
 3. For each chunk I hold but am **not** intended for → delete only if **every**
    intended holder has it confirmed in its `have` inventory; then CHUNK_AVAILABLE `rem`.
@@ -485,3 +486,143 @@ is reported **UNAVAILABLE**; nothing is invented.
 | retry exhaustion on stream 1–3 | event `stream_broken`, reset stream |
 | transfer stall 2.5 s / NACK / hash mismatch | switch replica |
 | all replicas failed | chunk retried later (up to 5 rounds), then download fails with explicit error |
+
+
+---
+
+## 11. Message sequences for every operation
+
+Each operation below lists the exact message order. Operations 1, 2, 7, 10 and 12
+also appear in sections 6–8 above.
+
+### 11.1 Peer discovery — see §6.1 · 11.2 Peer joining — see §6.2
+
+### 11.3 Membership synchronisation
+```mermaid
+sequenceDiagram
+    participant X as Peer X
+    participant Y as Peer Y
+    participant Z as Peer Z (unknown to Y)
+    loop every 6 s
+        X->>Y: PEER_LIST {peers:[... Z ...]} (ALIVE only)
+    end
+    Y->>Z: JOIN (Z unknown: contact directly)
+    Z->>Y: JOIN_ACK
+    Note over Y: Z marked ALIVE only now (fresh evidence)
+```
+
+### 11.4 Heartbeat exchange and failure detection
+```mermaid
+sequenceDiagram
+    participant A
+    participant B
+    loop every 2 s
+        A->>B: HEARTBEAT {n, iv, cd, pc}
+        B->>A: HEARTBEAT {n, iv, cd, pc}
+    end
+    Note over B: B crashes
+    Note over A: 5 s silence -> SUSPECT
+    Note over A: 8 s silence -> DEAD, streams reset, repair starts
+    A->>B: (heartbeats stop)
+    opt digest mismatch seen in a heartbeat
+        A->>B: FILE_LIST_REQUEST / INVENTORY_REQUEST
+    end
+```
+
+### 11.5 Group chat — see §7.1
+
+### 11.6 Private chat
+```mermaid
+sequenceDiagram
+    participant A
+    participant B
+    A->>B: PRIVATE_CHAT seq=n (stream 2) {m, no, ts}
+    B->>A: ACK cum=n+1
+    Note over A,B: no other peer receives anything
+```
+
+### 11.7 File sharing and 11.8 chunk distribution — see §8.2
+
+### 11.9 File metadata synchronisation
+```mermaid
+sequenceDiagram
+    participant N as Peer with missing metadata
+    participant P as Peer
+    P->>N: HEARTBEAT {cd: "3fa1..."} (digest differs)
+    N->>P: FILE_LIST_REQUEST
+    P->>N: FILE_LIST_RESPONSE {files:[[fid,name,size],...]}
+    N->>P: METADATA_REQUEST {fids:[unknown...]}
+    P->>N: METADATA_RESPONSE {metas:[...]} (fragmented if > 1160 B)
+    N->>P: INVENTORY_REQUEST
+    P->>N: CHUNK_OFFER {ver, have, seed}
+```
+
+### 11.10 Multi-source download — see §8.3
+
+### 11.11 Lost packet recovery
+```mermaid
+sequenceDiagram
+    participant S as Sender
+    participant R as Receiver
+    S->>R: DATA seq 0
+    S--xR: DATA seq 1 (lost)
+    S->>R: DATA seq 2
+    R->>S: ACK cum=1 SACK[2]
+    S->>R: DATA seq 3
+    R->>S: ACK cum=1 SACK[2,3]
+    S->>R: DATA seq 4
+    R->>S: ACK cum=1 SACK[2,3,4]
+    Note over S: 3 SACKs above the hole -> fast retransmit (else RTO)
+    S->>R: DATA seq 1 (flag RETRANSMISSION)
+    R->>S: ACK cum=5 (1..4 delivered in order)
+```
+
+### 11.12 Peer crashing during a download — see §8.4
+
+### 11.13 Replica repair
+```mermaid
+sequenceDiagram
+    participant H as New intended holder H
+    participant S as Surviving holder S
+    participant All as Every peer
+    Note over H: X marked DEAD; membership stable 3 s; HRW recomputed
+    H->>S: CHUNK_REQUEST {fid, c, s, start:0, why:"replicate", src:"have"}
+    S->>H: CHUNK_DATA x N (SR)
+    H->>S: CHUNK_COMPLETE {ok:true}
+    H->>All: CHUNK_AVAILABLE {ver, add:[[fid,c]]}
+    Note over All: surplus holders delete only after all intended holders confirmed
+```
+
+### 11.14 Graceful departure
+```mermaid
+sequenceDiagram
+    participant L as Leaving peer
+    participant P as Every other peer
+    L->>P: LEAVE {reason:"user"} (x3, 50 ms apart)
+    Note over P: mark LEFT immediately, reset streams, start repair
+```
+
+### 11.15 Peer restart
+```mermaid
+sequenceDiagram
+    participant R as Restarted peer (same ID, session s+1)
+    participant B as Bootstrap
+    participant O as Other peer
+    R->>B: JOIN (sender session s+1)
+    B->>R: JOIN_ACK {peers}
+    Note over B: newer session: reset streams, forget old inventory
+    R->>O: JOIN
+    O->>R: JOIN_ACK
+    O->>R: FILE_LIST_REQUEST, INVENTORY_REQUEST
+    R->>O: CHUNK_OFFER (chunks re-verified from disk)
+    Note over O: late packets with session s are dropped as stale
+```
+
+## 12. Session and sequence rules (summary)
+
+* Sequence numbers start at 0 for every new (sender, receiver, stream) and for
+  every new session; they never wrap in practice (32 bits).
+* ACK semantics: `ack` = next expected sequence (all lower received); the SACK
+  list names buffered higher sequences; every data packet is ACKed, duplicates too.
+* Duplicate suppression is per (sender, stream) within one session.
+* Stream isolation: loss, retransmission or blocking on one stream never delays another.

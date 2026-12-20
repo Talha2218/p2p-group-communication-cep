@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2PGCP Diagrams</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; background: #fff; color: #111; }
+  h2 { border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-top: 36px; }
+  .mermaid { background: #fafafa; border: 1px solid #eee; padding: 12px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+</head>
+<body>
+<h1>P2PGCP diagrams</h1>
+<p>Rendered from <code>DIAGRAMS.md</code> (needs internet for the Mermaid library). Right-click a diagram to save or screenshot it for the report.</p>
+<div id="out"></div>
+<script>
+fetch("DIAGRAMS.md").then(r => r.text()).then(md => {
+  const out = document.getElementById("out");
+  const re = /^## (.+)\n```mermaid\n([\s\S]*?)```/gm;
+  let m;
+  while ((m = re.exec(md)) !== null) {
+    const h = document.createElement("h2"); h.textContent = m[1]; out.appendChild(h);
+    const d = document.createElement("div"); d.className = "mermaid"; d.textContent = m[2]; out.appendChild(d);
+  }
+  mermaid.initialize({ startOnLoad: false, theme: "default" });
+  mermaid.run();
+}).catch(() => { document.getElementById("out").textContent = "Open this file through a local web server: python -m http.server (in docs/diagrams), then visit http://localhost:8000/diagrams.html"; });
+</script>
+</body>
+</html>

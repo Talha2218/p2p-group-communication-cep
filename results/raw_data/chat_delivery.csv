@@ -1,0 +1,6 @@
+experiment,env,loss_pct,expected,unique_delivered,duplicates_displayed,in_order,delivery_pct,chat_retransmissions
+chat_delivery,localhost,0,100,100,0,True,100.0,0
+chat_delivery,localhost,5,100,100,0,True,100.0,10
+chat_delivery,localhost,10,100,100,0,True,100.0,35
+chat_delivery,localhost,20,100,100,0,True,100.0,74
+chat_delivery,localhost,30,100,100,0,True,100.0,107

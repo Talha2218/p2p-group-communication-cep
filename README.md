@@ -3,7 +3,7 @@
 **Computer Networks — Complex Engineering Problem (CEP)**
 NUST College of Electrical and Mechanical Engineering, Department of Computer Engineering
 
-**Group:** Talha Saeed (534607), Saad Younas (534612)
+**Group:** Talha Saeed (534607), Saad Younas (534612) · **Instructor:** Umer Farooq
 
 Every participant runs the same program and is at the same time a client and a
 server. There is **no central server, no central database and no central

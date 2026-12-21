@@ -54,6 +54,37 @@ the repository explains every command and the multi-laptop setup.
 
 <!-- pagebreak -->
 
+## 1B. Contribution of Group Members
+
+The project was designed together; the protocol specification (PROTOCOL.md), testing and this
+report were joint work. Implementation responsibilities were divided as follows:
+
+| Member | Registration No. | Main responsibilities | Main files |
+|---|---|---|---|
+| Talha Saeed | 534607 | Protocol header and message types; UDP transport and packet validation; peer discovery, membership, heartbeats and failure detection; Selective Repeat ARQ, RTO estimation and reliable channels; group and private chat; terminal interface | `network/`, `reliability/`, `chat/`, `ui/`, `main.py`, `node.py` |
+| Saad Younas | 534612 | File chunking and SHA-256 hashing; metadata catalog and inventory synchronisation; rendezvous-hash replica placement; replication and automatic repair; chunk upload pump and rate limiting; multi-source downloader and fault tolerance; experiments and performance graphs | `storage/`, `transfer/`, `scripts/run_experiments.py`, `scripts/generate_graphs.py` |
+
+**Saad Younas — summary of work.** Saad implemented the distributed storage and file-transfer half of
+the system. Files are identified by their SHA-256 hash and cut into 256 KiB chunks
+(`storage/hashing.py`, `storage/metadata.py`); every peer keeps the catalog and announces only chunks it
+has verified (`storage/chunk_manager.py`). Replica holders are chosen with rendezvous (HRW) hashing plus
+a per-file cap so no peer holds a complete file (`storage/placement.py`), and the replication loop pulls
+missing replicas and repairs them after a failure (`storage/replication.py`). On the transfer side the
+uploader serves chunks round-robin with a token-bucket rate limit (`transfer/uploader.py`), the fetcher
+receives one chunk over its own Selective Repeat stream with a 2.5 s stall detector and packet-level
+resume (`transfer/fetcher.py`), and the downloader schedules chunks over several sources in parallel and
+switches replica when a source fails (`transfer/downloader.py`). Saad also wrote the experiment scripts
+and produced graphs 1–12.
+
+**Talha Saeed — summary of work.** Talha implemented the communication half: the 40-byte P2PGCP header
+with CRC-32 validation (`network/packet.py`, `network/protocol.py`), the single-socket UDP transport with
+simulated impairment (`network/udp_transport.py`, `network/impairment.py`), broadcast/bootstrap discovery,
+heartbeats, gossip and session handling (`network/discovery.py`, `network/membership.py`), the Selective
+Repeat ARQ with SACK, fast retransmit and adaptive RTO (`reliability/`), reliable group and private chat
+(`chat/`), and the Rich terminal interface with its 29 commands (`ui/`).
+
+<!-- pagebreak -->
+
 ## 2. Abstract
 
 Group communication tools usually depend on a central server, which is a single
@@ -80,7 +111,7 @@ loss, and a clear linear dependence of throughput on window size when delay is p
 
 ## 3. Table of Contents
 
-1. Cover Page · 1A. Source Code Repository and How to Run · 2. Abstract · 3. Table of Contents · 4. Introduction · 5. Problem Statement ·
+1. Cover Page · 1A. Source Code Repository and How to Run · 1B. Contribution of Group Members · 2. Abstract · 3. Table of Contents · 4. Introduction · 5. Problem Statement ·
 6. Project Objectives · 7. Scope and Limitations · 8. Literature Review · 9. Functional Requirements ·
 10. Non-Functional Requirements · 11. System Architecture · 12. Application-Layer Protocol Specification ·
 13. Peer Discovery and Membership · 14. Reliable Group Communication · 15. Selective Repeat ARQ Implementation ·

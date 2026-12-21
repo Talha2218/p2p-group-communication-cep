@@ -33,6 +33,12 @@ Repeat ARQ** for TCP-like reliability.
 | Troubleshooting | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
 | Progress + traceability | [PROJECT_STATUS.md](PROJECT_STATUS.md) |
 
+### Contributions
+| Member | Reg. No. | Part |
+|---|---|---|
+| Talha Saeed | 534607 | protocol, UDP transport, discovery & membership, Selective Repeat ARQ, chat, CLI (`network/`, `reliability/`, `chat/`, `ui/`) |
+| Saad Younas | 534612 | chunking & hashing, metadata, HRW placement, replication & repair, multi-source download & fault tolerance, experiments & graphs (`storage/`, `transfer/`, `scripts/`) |
+
 ---
 
 ## 1. Install (Windows 10/11, PowerShell)

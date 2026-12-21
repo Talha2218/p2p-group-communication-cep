@@ -60,3 +60,4 @@ class Config:
     chat_history: int = 500
     seed: int | None = None           # random seed for impairment
     loss_percent: float = 0.0         # initial simulated loss (--loss)
+    script: str = ""                  # --script: commands run automatically after start-up

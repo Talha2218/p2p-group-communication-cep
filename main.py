@@ -37,6 +37,7 @@ def parse_args(argv=None) -> Config:
     p.add_argument("--rate-limit", type=float, default=None, help="upload rate limit in KiB/s (0 = unlimited)")
     p.add_argument("--demo", action="store_true", help="demo mode: slow uploads (default 64 KiB/s) and verbose progress")
     p.add_argument("--json", action="store_true", help="machine-readable JSON lines (tests/experiments)")
+    p.add_argument("--script", default="", help="text file of commands to run automatically after start-up")
     a = p.parse_args(argv)
 
     for b in a.bootstrap:
@@ -52,6 +53,7 @@ def parse_args(argv=None) -> Config:
     elif a.demo:
         cfg.rate_limit_kib = 64.0
     cfg.loss_percent = a.loss
+    cfg.script = a.script
     return cfg
 
 

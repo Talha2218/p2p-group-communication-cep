@@ -127,7 +127,7 @@ def _r_status(d):
 
 
 def _r_chat(d):
-    return f"[cyan]\[me -> group of {d['recipients']}] {_escape(d['text'])}[/cyan]"
+    return "[cyan]" + escape(f"[me -> group of {d['recipients']}]") + f" {_escape(d['text'])}[/cyan]"
 
 
 def _r_msg(d):

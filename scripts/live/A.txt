@@ -1,0 +1,12 @@
+# Peer A: waits for the others, shares, chats, then downloads with several sources
+/sleep 15
+/shareall
+/sleep 15
+Hello everyone, this is Peer A
+/peers
+/files
+/chunks C_file1_2MB.bin
+/get C_file1_2MB.bin --remote
+/sleep 3
+/msg B Private hello from A to B
+/stats

@@ -11,6 +11,7 @@ Used by the automated multi-process tests and the experiment scripts.
 
 import json
 import os
+import queue
 import sys
 import threading
 
@@ -26,7 +27,21 @@ class InteractiveCLI:
         self.commands = CommandProcessor(node)
         self.console = Console(highlight=False)
         self.lock = threading.Lock()
+        # Events are queued and printed by a separate UI thread, so network threads
+        # (which emit events) never wait for a slow console. Otherwise a busy
+        # terminal would delay ACKs and cause needless retransmissions.
+        self._events: queue.Queue = queue.Queue(maxsize=5000)
+        threading.Thread(target=self._event_printer, name="ui-print", daemon=True).start()
         node.add_listener(self.on_event)
+
+    def _event_printer(self) -> None:
+        from ui.display import render_event
+        while True:
+            ev = self._events.get()
+            try:
+                self._print(render_event(ev))
+            except Exception:
+                self.node.log.exception("render failed")
 
     def _print(self, renderable) -> None:
         with self.lock:
@@ -36,13 +51,15 @@ class InteractiveCLI:
             sys.stdout.flush()
 
     def on_event(self, ev: dict) -> None:
-        from ui.display import render_event
         if ev["event"] == "download_progress" and not self.node.cfg.demo and ev["percent"] < 100:
             # keep the screen readable: progress every ~25 % unless in demo mode
             if int(ev["percent"]) // 25 == getattr(self, "_last_quarter", {}).get(ev["id"], -1):
                 return
             self.__dict__.setdefault("_last_quarter", {})[ev["id"]] = int(ev["percent"]) // 25
-        self._print(render_event(ev))
+        try:
+            self._events.put_nowait(ev)
+        except queue.Full:
+            pass                      # never block the network thread
 
     def banner(self) -> None:
         from rich.panel import Panel
@@ -55,9 +72,45 @@ class InteractiveCLI:
         with self.lock:
             self.console.print(Panel(text, border_style="blue"))
 
+    def run_script(self, path: str) -> None:
+        """Run commands from a text file (one per line) in a background thread,
+        exactly as if typed. "/sleep N" waits N seconds; lines starting with # are skipped.
+        The user can keep typing their own commands at the same time."""
+        import time
+        from ui.display import render_result
+
+        def worker():
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    lines = [ln.strip() for ln in handle if ln.strip() and not ln.strip().startswith("#")]
+            except OSError as exc:
+                self._print(f"[red]Cannot read script {path}: {exc}[/red]")
+                return
+            for line in lines:
+                if not self.node.running:
+                    return
+                if line.startswith("/sleep"):
+                    time.sleep(float(line.split()[1]) if len(line.split()) > 1 else 1.0)
+                    continue
+                self._print(f"[dim]> {line}   (auto)[/dim]")
+                try:
+                    name, data = self.commands.execute(line)
+                    rendered = render_result(name, data)
+                    if rendered is not None:
+                        self._print(rendered)
+                except CommandError as exc:
+                    self._print(f"[red]{exc}[/red]")
+                except Exception as exc:
+                    self.node.log.exception("script command failed")
+                    self._print(f"[red]Command failed: {exc}[/red]")
+
+        threading.Thread(target=worker, name="script", daemon=True).start()
+
     def run(self) -> None:
         from ui.display import render_result
         self.banner()
+        if getattr(self.node.cfg, "script", ""):
+            self.run_script(self.node.cfg.script)
         while self.node.running:
             try:
                 line = input(PROMPT)

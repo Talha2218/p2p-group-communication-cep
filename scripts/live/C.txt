@@ -1,0 +1,5 @@
+# Peer C: shares its two files, then says hello
+/sleep 12
+/shareall
+/sleep 20
+Hi from Peer C

@@ -50,14 +50,19 @@ def main() -> None:
         t0 = time.time()
         wait_healthy(A, 8)
         console.print(f"  [green]64 chunks x RF=2 = 128 replicas confirmed in {time.time() - t0:.1f} s[/green]")
-        table = A.cmd("/chunks C_file1_2MB.bin")["files"][0]
+        # pick a file of which A stores no chunk, so every chunk (and every recovery)
+        # must come from ANOTHER peer over the network
+        files = A.cmd("/chunks")["files"]
+        table = min(files, key=lambda f: sum("A" in r["holders"] for r in f["rows"]))
+        target = table["file"]
+        console.print(f"  Placement of {target}:")
         for row in table["rows"]:
             console.print(f"  chunk {row['chunk']}: {', '.join(row['holders'])}  {row['status']}")
         step("5. Rate-limited multi-source download on A (sources limited to 64 KiB/s)")
         for p in (B, C, D):
             p.cmd("/ratelimit 64")
         mark = A.mark()
-        A.cmd("/get C_file1_2MB.bin --remote")
+        A.cmd(f"/get {target} --remote")
         ev = A.wait_event(lambda e: e.get("event") == "chunk_receiving", 15, mark)
         victim = {"B": B, "C": C, "D": D}[ev["peer"]]
         time.sleep(1.5)

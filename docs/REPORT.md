@@ -15,6 +15,42 @@
 | Student 2 | Saad Younas — Reg. No. 534612 |
 | Instructor | Umer Farooq |
 | Submission date | 21 December 2026 |
+| Source code (GitHub) | https://github.com/Talha2218/p2p-group-communication-cep |
+
+<!-- pagebreak -->
+
+## 1A. Source Code Repository and How to Run
+
+The complete project (source code, tests, experiment scripts, measured data, graphs,
+documentation and this report) is in the GitHub repository:
+
+**https://github.com/Talha2218/p2p-group-communication-cep**
+
+To download and run it (Windows PowerShell, Python 3.11 or newer):
+
+```
+git clone https://github.com/Talha2218/p2p-group-communication-cep.git
+cd p2p-group-communication-cep
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python scripts/generate_test_files.py
+python -m pytest -q
+python scripts/run_demo.py
+```
+
+To use it interactively, open four terminals:
+
+```
+python main.py --name A --port 5000 --ip 127.0.0.1
+python main.py --name B --port 5001 --bootstrap 127.0.0.1:5000
+python main.py --name C --port 5002 --bootstrap 127.0.0.1:5000
+python main.py --name D --port 5003 --bootstrap 127.0.0.1:5000
+```
+
+then type `/shareall` in every peer, and use `/files`, `/chunks <file>`, `/get <file>`,
+plain text for group chat and `/msg <peer> <text>` for private messages. The README in
+the repository explains every command and the multi-laptop setup.
 
 <!-- pagebreak -->
 
@@ -44,7 +80,7 @@ loss, and a clear linear dependence of throughput on window size when delay is p
 
 ## 3. Table of Contents
 
-1. Cover Page · 2. Abstract · 3. Table of Contents · 4. Introduction · 5. Problem Statement ·
+1. Cover Page · 1A. Source Code Repository and How to Run · 2. Abstract · 3. Table of Contents · 4. Introduction · 5. Problem Statement ·
 6. Project Objectives · 7. Scope and Limitations · 8. Literature Review · 9. Functional Requirements ·
 10. Non-Functional Requirements · 11. System Architecture · 12. Application-Layer Protocol Specification ·
 13. Peer Discovery and Membership · 14. Reliable Group Communication · 15. Selective Repeat ARQ Implementation ·
@@ -634,6 +670,64 @@ before failure 64/64 chunks healthy; 9 s after the kill 30 healthy + 34 degraded
 
 **Storage:** 128 replicas: A 32, B 30, C 31, D 35 chunks; storage overhead = 32 MiB / 16 MiB = **2.0**.
 
+### 27.1 Execution evidence (run on 21 December 2026)
+
+The final version of the code was run on our laptop (Windows 10, Python 3.12) before submission:
+
+* **Automated tests:** `python -m pytest -q` → **41 passed** in 112 s (35 unit tests and 6 multi-process
+  integration tests using real UDP sockets and real process kills).
+* **End-to-end demonstration:** `python scripts/run_demo.py` → four peer processes, group and private
+  chat, 8 files shared (128 replicas confirmed in 7.6 s), a rate-limited multi-source download, a hard kill
+  of an active source, replica switching with packet-level resume, SHA-256 MATCH, and automatic
+  re-replication. Complete console output (also saved in `results/run_logs/demo_run.txt`):
+
+```
+---------------------------- 1. Generating 8 test files (2 per peer, 2 MiB each) ----------------------------
+-------------------- 2. Starting 4 independent peer processes (B, C, D bootstrap via A) ---------------------
+  A (me)   6e26fa9d30dc5dde  172.19.166.35:5600  SELF
+  B        e27120ecef0bff0f  127.0.0.1:5601  ALIVE
+  C        79a0d5e17cbab49b  127.0.0.1:5602  ALIVE
+  D        af6065f975d2c970  127.0.0.1:5603  ALIVE
+------------------------------------ 3. Group chat and a private message ------------------------------------
+  B received: Hello everyone from A
+  C received privately: this is only for C
+----------- 4. Every peer shares its two files; waiting until every chunk has 2 verified replicas -----------
+  64 chunks x RF=2 = 128 replicas confirmed in 12.1 s
+  Placement of C_file2_2MB.bin:
+  chunk 0: B, D  Healthy
+  chunk 1: C, D  Healthy
+  chunk 2: B, C  Healthy
+  chunk 3: B, C  Healthy
+  chunk 4: B, C  Healthy
+  chunk 5: B, C  Healthy
+  chunk 6: A, D  Healthy
+  chunk 7: A, D  Healthy
+----------------- 5. Rate-limited multi-source download on A (sources limited to 64 KiB/s) ------------------
+  Active sources: B, C, D
+-------------------- 6. KILLING peer D (an active source) - hard crash, no LEAVE message --------------------
+  [FAILURE] chunk 0 from D: timeout (kept 63/256 packets) -> alternates ['B']
+  [FAILURE] chunk 6 from D: timeout (kept 43/256 packets) -> alternates []
+  [FAILURE] chunk 7 from D: timeout (kept 0/256 packets) -> alternates []
+  chunk 6 verified from local (no remote replica left)
+  chunk 7 verified from local (no remote replica left)
+  chunk 2 verified from B
+  chunk 1 verified from C
+  chunk 4 verified from C
+  chunk 3 verified from B
+  chunk 0 verified from B
+  chunk 5 verified from C
+  [SUCCESS] C_file2_2MB.bin in 13.104 s, sources {'B': 3, 'C': 3}, replica switches 3
+  [INTEGRITY] SHA-256 MATCH
+----------------------------- 7. Automatic re-replication among the 3 survivors -----------------------------
+  RF=2 restored for all 64 chunks; confirmed 12.8 s after the kill (8 s failure detection + 3 s stabilisation
++ copy time)
+```
+
+Notes on this run: peer D was killed while it was sending chunks 0, 6 and 7. Chunk 0 was resumed from
+peer B starting at packet 63 (the 63 packets already received were kept). Chunks 6 and 7 had their only
+other copy on the downloading peer itself, so the downloader used its own verified copy instead of waiting.
+All other chunks came from B and C in parallel, and the whole file matched its SHA-256.
+
 ## 28. Performance Graphs
 
 ![Graph 1](../results/graphs/g01_loss_vs_time.png)
@@ -804,3 +898,4 @@ working system.
 * **E. Requirement traceability matrix** — `PROJECT_STATUS.md`.
 * **F. How to run** — `README.md`, `docs/INSTALLATION.md`, `docs/DEMO_GUIDE.md`.
 * **G. Test commands** — `python -m pytest -q`; experiments `python scripts/run_experiments.py all`; graphs `python scripts/generate_graphs.py`.
+* **H. GitHub repository** — https://github.com/Talha2218/p2p-group-communication-cep

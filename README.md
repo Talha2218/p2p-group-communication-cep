@@ -5,6 +5,12 @@ NUST College of Electrical and Mechanical Engineering, Department of Computer En
 
 **Group:** Talha Saeed (534607), Saad Younas (534612) · **Instructor:** Umer Farooq
 
+**Repository:** https://github.com/Talha2218/p2p-group-communication-cep
+
+```powershell
+git clone https://github.com/Talha2218/p2p-group-communication-cep.git
+```
+
 Every participant runs the same program and is at the same time a client and a
 server. There is **no central server, no central database and no central
 storage**. Peers find each other with UDP broadcast or a one-time bootstrap

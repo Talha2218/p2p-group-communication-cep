@@ -1,0 +1,39 @@
+──────────────────────────── 1. Generating 8 test files (2 per peer, 2 MiB each) ────────────────────────────
+──────────────────── 2. Starting 4 independent peer processes (B, C, D bootstrap via A) ─────────────────────
+  A (me)   6e26fa9d30dc5dde  172.19.166.35:5600  SELF
+  B        e27120ecef0bff0f  127.0.0.1:5601  ALIVE
+  C        79a0d5e17cbab49b  127.0.0.1:5602  ALIVE
+  D        af6065f975d2c970  127.0.0.1:5603  ALIVE
+──────────────────────────────────── 3. Group chat and a private message ────────────────────────────────────
+  B received: Hello everyone from A
+  C received privately: this is only for C
+─────────── 4. Every peer shares its two files; waiting until every chunk has 2 verified replicas ───────────
+  64 chunks x RF=2 = 128 replicas confirmed in 12.1 s
+  Placement of C_file2_2MB.bin:
+  chunk 0: B, D  Healthy
+  chunk 1: C, D  Healthy
+  chunk 2: B, C  Healthy
+  chunk 3: B, C  Healthy
+  chunk 4: B, C  Healthy
+  chunk 5: B, C  Healthy
+  chunk 6: A, D  Healthy
+  chunk 7: A, D  Healthy
+───────────────── 5. Rate-limited multi-source download on A (sources limited to 64 KiB/s) ──────────────────
+  Active sources: B, C, D
+──────────────────── 6. KILLING peer D (an active source) - hard crash, no LEAVE message ────────────────────
+  [FAILURE] chunk 0 from D: timeout (kept 63/256 packets) -> alternates ['B']
+  [FAILURE] chunk 6 from D: timeout (kept 43/256 packets) -> alternates []
+  [FAILURE] chunk 7 from D: timeout (kept 0/256 packets) -> alternates []
+  chunk 6 verified from local (no remote replica left)
+  chunk 7 verified from local (no remote replica left)
+  chunk 2 verified from B
+  chunk 1 verified from C
+  chunk 4 verified from C
+  chunk 3 verified from B
+  chunk 0 verified from B
+  chunk 5 verified from C
+  [SUCCESS] C_file2_2MB.bin in 13.104 s, sources {'B': 3, 'C': 3}, replica switches 3
+  [INTEGRITY] SHA-256 MATCH
+───────────────────────────── 7. Automatic re-replication among the 3 survivors ─────────────────────────────
+  RF=2 restored for all 64 chunks; confirmed 12.8 s after the kill (8 s failure detection + 3 s stabilisation
++ copy time)

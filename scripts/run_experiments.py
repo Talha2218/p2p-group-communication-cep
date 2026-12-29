@@ -8,7 +8,8 @@ which is applied to real packets before sendto() and labelled as simulated.
     python scripts/run_experiments.py all --trials 5
 
 Environment label: by default results are tagged "localhost" (all peers on
-one computer). Use --env lan when the peers run on separate laptops.
+one computer). --env lan only changes that label:
+this script always starts every peer on the local computer.
 
 Measurement definitions (see docs/REPORT.md, section 25):
   transfer time   = monotonic time from download start to whole-file SHA-256 verified

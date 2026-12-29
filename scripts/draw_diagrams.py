@@ -52,7 +52,7 @@ def save(fig, name):
 def architecture():
     fig, ax = canvas(10, 6, "Figure 1. Architecture of one peer (every peer is identical)")
     box(ax, 0.3, 10, 4, 1.2, "CLI (Rich) / JSON mode\nui/cli.py, commands.py", "grey")
-    box(ax, 6, 10, 6, 1.2, "Node: packet dispatcher, catalog & inventory sync\nnode.py", "purple", bold=True)
+    box(ax, 5, 10, 8, 1.2, "Node: packet dispatcher, catalog & inventory sync\nnode.py", "purple", bold=True)
     mods = [("Membership\nheartbeat, gossip,\nfailure detection", "blue"), ("ChannelManager\nSelective Repeat\nstreams 1-3", "green"),
             ("ChatService\ngroup + private", "green"), ("ReplicationManager\nHRW placement,\nrepair", "amber"),
             ("Uploader\nround-robin pump,\ntoken bucket", "amber"), ("FetchManager +\nDownloadManager\nmulti-source", "amber")]
@@ -60,12 +60,12 @@ def architecture():
         x = 0.3 + i * 3.25
         box(ax, x, 6.6, 3, 1.9, text, color, 8)
         arrow(ax, 9, 10, x + 1.5, 8.5)
-    box(ax, 6.2, 3.6, 7.5, 1.3, "ChunkStore + Catalog (runtime/<name>/chunks, metadata)", "grey")
+    box(ax, 6.2, 3.6, 7.5, 1.3, "ChunkStore + Catalog\n(runtime/<name>/chunks, metadata)", "grey")
     box(ax, 0.3, 3.6, 5, 1.3, "UDPTransport: ONE UDP socket\nreceiver thread + impairment", "blue", bold=True)
     box(ax, 14.5, 3.6, 5, 1.3, "Timer thread (20 ms):\nretransmit, stall, heartbeat, repair", "red", 8)
-    arrow(ax, 4.3, 10.6, 5.6, 10.6)
+    arrow(ax, 4.3, 10.6, 5, 10.6)
     arrow(ax, 1.2, 4.9, 1.2, 6.6)
-    ax.text(0.35, 5.6, "packets up", fontsize=7)
+    ax.text(1.4, 5.6, "packets up", fontsize=7)
     for x in (11.1, 14.4, 17.6):
         arrow(ax, x, 6.6, 10, 4.9)
     box(ax, 0.3, 0.5, 19.2, 1.4, "LAN (Wi-Fi hotspot or localhost): P2PGCP datagrams to/from all other peers - no server",
@@ -80,11 +80,13 @@ def topology():
     for a in pos:
         for b in pos:
             if a < b:
-                ax.plot([pos[a][0] + 0.9, pos[b][0] + 0.9], [pos[a][1] + 0.5, pos[b][1] + 0.5], color="#2563eb", lw=1.4)
+                ax.plot([pos[a][0] + 0.9, pos[b][0] + 0.9], [pos[a][1] + 0.5, pos[b][1] + 0.5], color="#2563eb", lw=1.4,
+                        zorder=0)
     for name, (x, y) in pos.items():
         box(ax, x, y, 1.8, 1, f"{name}\n:{5000 + 'ABCD'.index(name)}", "blue", 10, True)
-    box(ax, 6.6, 4.8, 1.8, 1, "E\n:5004", "green", 10, True)
-    arrow(ax, 8.4, 5.6, 11.5, 7.6, "JOIN")
+    box(ax, 9.4, 4.75, 1.8, 1, "E\n:5004", "green", 10, True)
+    arrow(ax, 10.9, 5.8, 12, 7.45)
+    ax.text(11.45, 6.3, "JOIN", ha="left", fontsize=8, color="#111827")
     ax.text(7, 0.3, "Every pair talks directly over UDP; the bootstrap only introduces.", ha="center", fontsize=9)
     save(fig, "fig_topology.png")
 
@@ -165,14 +167,13 @@ def chunking():
 def failure_timeline():
     fig, ax = plt.subplots(figsize=(11, 3.4))
     events = [(0, "download starts\n(B, C, D sending)"), (3.0, "B killed"), (5.5, "stall timeout 2.5 s\n[FAILURE]"),
-              (5.6, ""), (6.0, "chunk re-requested\nfrom replica C\n(resume at packet k)"), (8.5, "chunk verified"),
+              (6.0, "chunk re-requested\nfrom replica C\n(resume at packet k)"), (8.5, "chunk verified"),
               (11.0, "B marked DEAD (8 s)"), (14.0, "repair after 3 s\nstabilisation"), (16, "file SHA-256 MATCH")]
     ax.axhline(0, color="black", lw=1)
-    for t, label in events:
-        if not label:
-            continue
+    for i, (t, label) in enumerate(events):       # labels alternate above / below the line
         ax.plot(t, 0, "o", color="#dc2626" if "kill" in label or "FAIL" in label else "#2563eb")
-        ax.text(t, 0.15 if events.index((t, label)) % 2 == 0 else -0.55, label, ha="center", fontsize=8)
+        above = i % 2 == 0
+        ax.text(t, 0.12 if above else -0.12, label, ha="center", va="bottom" if above else "top", fontsize=8)
     ax.set_xlim(-1, 17.5)
     ax.set_ylim(-1, 1)
     ax.set_yticks([])

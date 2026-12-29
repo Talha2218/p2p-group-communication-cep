@@ -121,4 +121,4 @@ runtime/<name>/
 * Group chat has per-sender FIFO order, not total order.
 * Every peer stores the full catalog (fine for hundreds of files).
 * If both holders of a chunk crash within the ~11 s detection + stabilisation window, that chunk is lost (RF = 2 limitation); the owner can re-share it.
-* Measurements in `results/` were made on one computer (localhost); Wi-Fi results will be lower and should be collected with `--env lan`.
+* Measurements in `results/` were made on one computer (localhost); Wi-Fi results will differ and must be measured by hand on separate laptops with `/ping`, `/get` and `/stats` (`--env lan` only changes the CSV label).

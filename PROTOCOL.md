@@ -483,7 +483,7 @@ is reported **UNAVAILABLE**; nothing is invented.
 | JSON decode error | drop, send ERROR code 1 |
 | stale session (sender or destination) | drop, count `stale` |
 | duplicate data packet | drop, re-ACK, count `duplicates` |
-| retry exhaustion on stream 1–3 | event `stream_broken`, reset stream |
+| retry exhaustion on stream 1–3 | `warning` event (names the stream and the number of undelivered messages), reset stream |
 | transfer stall 2.5 s / NACK / hash mismatch | switch replica |
 | all replicas failed | chunk retried later (up to 5 rounds), then download fails with explicit error |
 

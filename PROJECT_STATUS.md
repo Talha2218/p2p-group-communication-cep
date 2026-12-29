@@ -91,7 +91,7 @@ test uses the bootstrap path. `scripts/start_four_peers.ps1` was syntax-checked 
 | Multi-source parallel download | `transfer/downloader.py`, `fetcher.py` | `_schedule`, `FetchManager.start` | integration test 8 | PASS |
 | Chunk + file integrity | `transfer/fetcher.py`, `downloader.py` | `_finish`, `_assemble` | integration tests 8, 11 | PASS |
 | Replica switch on source crash | `transfer/fetcher.py`, `downloader.py` | `tick` (stall), `_on_fetch_done` | integration test 9; failure experiment | PASS |
-| Resume partial chunk | `transfer/fetcher.py` | `ChunkFetch.__init__` (start) | `run_demo.py` (kept 62/256 packets) | PASS |
+| Resume partial chunk | `transfer/fetcher.py` | `ChunkFetch.__init__` (start) | `run_demo.py` (kept 63/256 packets) | PASS |
 | Re-replication | `storage/replication.py` | `tick`, `_pull`, `_maybe_drop` | integration tests 10, 18 | PASS |
 | Corrupted chunk detection + repair | `storage/chunk_manager.py`, `uploader.py` | `read`, `on_request` (NACK corrupt) | integration test 12 | PASS |
 | Originals offline | `storage/chunk_manager.py` | seeds never used for downloads | integration test 17 | PASS |

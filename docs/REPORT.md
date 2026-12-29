@@ -614,8 +614,9 @@ useless (an issue we found and fixed — Section 32).
 * Hardware/OS: one Windows 10 Pro laptop; Python 3.12.10. **All results are
   localhost results** (all peers as separate processes on one computer, real UDP
   sockets over the loopback interface). Physical multi-laptop measurements were
-  not performed in our environment; `scripts/run_experiments.py --env lan` collects
-  them with the same code.
+  not performed in our environment; `scripts/run_experiments.py` starts all
+  peers on one computer, and its `--env lan` option only changes the label written to the CSV files.
+  Across laptops, peers must be started by hand and measured with `/ping`, `/get` and `/stats`.
 * Default configuration: 4 peers, 2 files × 2 MiB per peer, chunk 256 KiB, RF 2,
   window 32, downloads with `--remote`.
 * Impairment: applied by the sender just before `sendto()` with a seeded RNG,
@@ -708,7 +709,7 @@ The final version of the code was run on our laptop (Windows 10, Python 3.12) be
 * **Automated tests:** `python -m pytest -q` → **41 passed** in 112 s (35 unit tests and 6 multi-process
   integration tests using real UDP sockets and real process kills).
 * **End-to-end demonstration:** `python scripts/run_demo.py` → four peer processes, group and private
-  chat, 8 files shared (128 replicas confirmed in 7.6 s), a rate-limited multi-source download, a hard kill
+  chat, 8 files shared (128 replicas confirmed in 12.1 s), a rate-limited multi-source download, a hard kill
   of an active source, replica switching with packet-level resume, SHA-256 MATCH, and automatic
   re-replication. Complete console output (also saved in `results/run_logs/demo_run.txt`):
 
